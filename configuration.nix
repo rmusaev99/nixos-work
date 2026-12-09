@@ -1,11 +1,20 @@
-{ config, pkgs, ... }:
+{ config, googleChrome, idePackage, lib, pkgs, rustTools, ... }:
 
+let
+  cursorSize = 24;
+  gtkCursorSettings = ''
+    [Settings]
+    gtk-cursor-theme-name=Adwaita
+    gtk-cursor-theme-size=${toString cursorSize}
+  '';
+in
 {
   # VM resources (used by build-vm)
-  virtualisation.cores = 4;
-  virtualisation.memorySize = 4096;
+  virtualisation.vmVariant.virtualisation.cores = 4;
+  virtualisation.vmVariant.virtualisation.memorySize = 4096;
 
   # Boot
+  imports = [ ./hardware-configuration.nix ];
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
@@ -17,6 +26,7 @@
   fileSystems."/boot" = {
     device = "/dev/disk/by-label/BOOT";
     fsType = "vfat";
+    options = [ "umask=0077" ];
   };
 
   # Networking via iwd (use iwctl to connect)
@@ -62,20 +72,35 @@
   security.polkit.enable = true;
 
   # Fonts
-  fonts.packages = with pkgs; [ jetbrains-mono ];
+  fonts.packages = with pkgs; [ jetbrains-mono font-awesome ];
+
+  environment.pathsToLink = [ "/share/icons" ];
 
   # Wayland env vars — WLR_NO_HARDWARE_CURSORS needed for QEMU
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";
     WLR_NO_HARDWARE_CURSORS = "1";
+    XCURSOR_THEME = "Adwaita";
+    XCURSOR_SIZE = toString cursorSize;
   };
+
+  environment.etc."xdg/gtk-3.0/settings.ini".text = gtkCursorSettings;
+  environment.etc."xdg/gtk-4.0/settings.ini".text = gtkCursorSettings;
+
+  programs.dconf.profiles.user.databases = [
+    {
+      settings."org/gnome/desktop/interface".cursor-size = lib.gvariant.mkInt32 cursorSize;
+    }
+  ];
 
   # System packages
   # Note: codex + claude-code install after boot via: npm i -g @openai/codex @anthropic-ai/claude-code
-  environment.systemPackages = with pkgs; [
+  environment.systemPackages = rustTools ++ (with pkgs; [
+    adwaita-icon-theme
     neovim
     jq
-    rustup
+    idePackage
+    gcc
     bun
     nodejs
     lazygit
@@ -86,7 +111,7 @@
     bat
     gh
     ghostty
-    chromium
+    googleChrome
     sway-launcher-desktop
     wl-clipboard
     grim
@@ -97,18 +122,22 @@
     unzip
     wget
     timewarrior
-  ];
+  ]);
+
+  virtualisation.docker.enable = true;
 
   # Sway config (system-wide fallback at /etc/sway/config)
   environment.etc."sway/config".text = ''
+    output eDP-1 scale 1.5
     output * bg #000000 solid_color
+    seat seat0 xcursor_theme Adwaita ${toString cursorSize}
 
-    set $mod Mod1
+    set $mod Mod4
     set $term ghostty
     set $menu ghostty --class=launcher -e sway-launcher-desktop
 
-    # Start terminal on login
-    exec $term
+    # Export the Sway display to D-Bus services before GTK starts.
+    exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP && $term
 
     # Notification daemon
     exec mako
@@ -116,7 +145,7 @@
     # Keybinds
     bindsym $mod+Return exec $term
     bindsym $mod+space exec $menu
-    bindsym $mod+q kill
+    bindsym $mod+w kill
     bindsym $mod+Shift+e exit
 
     # Focus (vim keys)
@@ -182,15 +211,88 @@
     for_window [app_id="launcher"] floating enable, resize set 600 400, move position center
     for_window [class="launcher"] floating enable, resize set 600 400, move position center
 
-    # No bar
+    bar {
+      position top
+      swaybar_command ${pkgs.writeShellScript "launch-waybar" ''
+        exec ${pkgs.waybar}/bin/waybar --config /etc/xdg/waybar/config --style /etc/xdg/waybar/style.css "$@"
+      ''}
+    }
   '';
 
-  # Ghostty config (system-wide)
+  environment.etc."xdg/waybar/config".text = builtins.toJSON {
+    layer = "top";
+    position = "top";
+    height = 28;
+    modules-left = [ "sway/workspaces" ];
+    modules-center = [ "clock" ];
+    modules-right = [ "network" "pulseaudio" "battery" ];
+
+    clock.format = "{:%H:%M}";
+    clock.tooltip-format = "{:%A, %d %B %Y}";
+    network = {
+      format-wifi = " {signalStrength}%";
+      format-ethernet = "";
+      format-disconnected = "";
+    };
+    pulseaudio = {
+      format = "Vol {volume}%";
+      format-muted = "Muted";
+    };
+    battery = {
+      format = "{icon} {capacity}%";
+      format-charging = " {capacity}%";
+      format-icons = [ "" "" "" "" "" ];
+      states.critical = 15;
+    };
+  };
+
+  environment.etc."xdg/waybar/style.css".text = ''
+    * {
+      font-family: "JetBrains Mono", "Font Awesome 6 Free", monospace;
+      font-size: 11px;
+    }
+
+    window#waybar {
+      background: #000;
+      color: #eee;
+    }
+
+    #workspaces button {
+      min-width: 0;
+      padding: 0 5px;
+      border-radius: 0;
+      color: #aaa;
+    }
+
+    #workspaces button.focused {
+      background: transparent;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    #workspaces button.urgent, #battery.critical {
+      color: #ff8a80;
+    }
+
+    #network, #pulseaudio, #battery {
+      padding: 0 8px;
+    }
+  '';
+
+  # Ghostty 1.1 discovers this config through the user XDG config path.
+  systemd.tmpfiles.rules = [
+    "d /home/rm/.config - rm users -"
+    "d /home/rm/.config/ghostty - rm users -"
+    "L /home/rm/.config/ghostty/config - rm users - /etc/xdg/ghostty/config"
+  ];
+
   environment.etc."xdg/ghostty/config".text = ''
     background = #000000
+    background-opacity = 1
     foreground = #ffffff
     cursor-color = #ffffff
     gtk-titlebar = false
+    resize-overlay = never
     window-padding-x = 8
     window-padding-y = 8
   '';
@@ -205,7 +307,7 @@
   # User
   users.users.rm = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "video" "audio" "input" "networkmanager" ];
+    extraGroups = [ "wheel" "video" "audio" "input" "networkmanager" "docker" ];
     shell = pkgs.bash;
     initialPassword = "nixos";
   };

@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "ide": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-chrome"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796418716,
+        "narHash": "sha256-x2Npfn4xqaiP+dKJpjB1p+HHqYt6OpcPd1kErwzeDrA=",
+        "owner": "ross-oliveira",
+        "repo": "ide",
+        "rev": "ec6547a5dd0c9058a43b19a8aa83c43fa4cafd95",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ross-oliveira",
+        "repo": "ide",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1751274312,
@@ -16,9 +36,27 @@
         "type": "github"
       }
     },
+    "nixpkgs-chrome": {
+      "locked": {
+        "lastModified": 1796087880,
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "ide": "ide",
+        "nixpkgs": "nixpkgs",
+        "nixpkgs-chrome": "nixpkgs-chrome"
       }
     }
   },
