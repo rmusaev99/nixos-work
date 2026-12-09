@@ -152,17 +152,6 @@ in
     '';
   };
 
-  services.keyd = {
-    enable = true;
-    keyboards.default.settings.meta = {
-      # Use clipboard shortcuts that cannot turn into terminal interrupts.
-      c = "C-insert";
-      v = "S-insert";
-      t = "C-t";
-      w = "C-f4";
-    };
-  };
-
   # Sway config (system-wide fallback at /etc/sway/config)
   environment.etc."sway/config".text = ''
     output eDP-1 scale 1.5
@@ -180,7 +169,7 @@ in
     # Keybinds
     bindsym $mod+Return exec $term
     bindsym $mod+space exec $menu
-    bindsym $mod+q kill
+    bindsym $mod+w kill
     bindsym $mod+Shift+e exit
 
     # Focus (vim keys)
@@ -342,12 +331,8 @@ in
     foreground = #ffffff
     cursor-color = #ffffff
     gtk-titlebar = false
+    desktop-notifications = false
     resize-overlay = never
-    keybind = super+c=copy_to_clipboard
-    keybind = super+v=paste_from_clipboard
-    keybind = shift+insert=paste_from_clipboard
-    keybind = ctrl+t=new_tab
-    keybind = ctrl+f4=close_tab
     window-padding-x = 8
     window-padding-y = 8
   '';
