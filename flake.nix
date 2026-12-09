@@ -6,9 +6,13 @@
     nixpkgs-chrome.url = "github:NixOS/nixpkgs/nixos-unstable";
     ide.url = "github:ross-oliveira/ide";
     ide.inputs.nixpkgs.follows = "nixpkgs-chrome";
+    nvim-config = {
+      url = "github:ross-oliveira/nvim-config";
+      flake = false;
+    };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-chrome, ide }:
+  outputs = { self, nixpkgs, nixpkgs-chrome, ide, nvim-config }:
   let
     system = "x86_64-linux";
     newerPkgs = import nixpkgs-chrome {
@@ -22,6 +26,8 @@
         googleChrome = newerPkgs.google-chrome;
         rustTools = [ newerPkgs.rustc newerPkgs.cargo newerPkgs.clippy newerPkgs.rustfmt ];
         idePackage = ide.packages.${system}.default;
+        nvimConfig = nvim-config;
+        nvimTools = [ newerPkgs.neovim newerPkgs.tree-sitter ];
       };
       modules = [ ./configuration.nix ];
     };

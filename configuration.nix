@@ -1,4 +1,4 @@
-{ config, googleChrome, idePackage, lib, pkgs, rustTools, ... }:
+{ config, googleChrome, idePackage, lib, nvimConfig, nvimTools, pkgs, rustTools, ... }:
 
 let
   cursorSize = 24;
@@ -101,9 +101,8 @@ in
 
   # System packages
   # Note: codex + claude-code install after boot via: npm i -g @openai/codex @anthropic-ai/claude-code
-  environment.systemPackages = rustTools ++ (with pkgs; [
+  environment.systemPackages = rustTools ++ nvimTools ++ (with pkgs; [
     adwaita-icon-theme
-    neovim
     jq
     idePackage
     gcc
@@ -130,6 +129,28 @@ in
   ]);
 
   virtualisation.docker.enable = true;
+
+  systemd.user.services.nvim-config = {
+    description = "Install the initial Neovim configuration";
+    wantedBy = [ "default.target" ];
+    path = [ pkgs.coreutils ];
+    unitConfig.ConditionUser = "rm";
+    serviceConfig.Type = "oneshot";
+    script = ''
+      config_dir="''${XDG_CONFIG_HOME:-$HOME/.config}"
+      destination="$config_dir/nvim"
+      if [ -e "$destination" ] || [ -L "$destination" ]; then
+        exit 0
+      fi
+
+      mkdir -p -- "$config_dir"
+      staging=$(mktemp -d "$config_dir/.nvim-install.XXXXXX")
+      trap 'rm -rf -- "$staging"' EXIT
+      cp -R -- ${nvimConfig}/. "$staging/"
+      chmod -R u+rwX -- "$staging"
+      mv -T -n -- "$staging" "$destination"
+    '';
+  };
 
   services.keyd = {
     enable = true;
@@ -167,6 +188,8 @@ in
     bindsym $mod+j focus down
     bindsym $mod+k focus up
     bindsym $mod+l focus right
+    bindsym Mod1+Tab focus next
+    bindsym Mod1+Shift+Tab focus prev
 
     # Move
     bindsym $mod+Shift+h move left
@@ -221,8 +244,8 @@ in
       natural_scroll enabled
     }
     input type:keyboard {
-      repeat_delay 200
-      repeat_rate 45
+      repeat_delay 170
+      repeat_rate 72
     }
 
     # Launcher floating window

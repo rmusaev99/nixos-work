@@ -52,11 +52,28 @@
         "type": "github"
       }
     },
+    "nvim-config": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794167736,
+        "narHash": "sha256-zjcSX6F5uyjrZwF+b8QOWEEth41qtMnAygRoj6cudow=",
+        "owner": "ross-oliveira",
+        "repo": "nvim-config",
+        "rev": "e40e4e97d0a182daf2b58c2830496404955dac75",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ross-oliveira",
+        "repo": "nvim-config",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "ide": "ide",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-chrome": "nixpkgs-chrome"
+        "nixpkgs-chrome": "nixpkgs-chrome",
+        "nvim-config": "nvim-config"
       }
     }
   },
