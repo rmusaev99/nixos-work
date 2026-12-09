@@ -2,8 +2,9 @@
 
 let
   cursorSize = 24;
-  gtkCursorSettings = ''
+  gtkSettings = ''
     [Settings]
+    gtk-application-prefer-dark-theme=true
     gtk-cursor-theme-name=Adwaita
     gtk-cursor-theme-size=${toString cursorSize}
   '';
@@ -69,6 +70,8 @@ in
 
   # D-Bus (required by sway/wayland)
   services.dbus.enable = true;
+  services.gvfs.enable = true;
+  programs.thunar.enable = true;
   security.polkit.enable = true;
 
   # Fonts
@@ -84,12 +87,15 @@ in
     XCURSOR_SIZE = toString cursorSize;
   };
 
-  environment.etc."xdg/gtk-3.0/settings.ini".text = gtkCursorSettings;
-  environment.etc."xdg/gtk-4.0/settings.ini".text = gtkCursorSettings;
+  environment.etc."xdg/gtk-3.0/settings.ini".text = gtkSettings;
+  environment.etc."xdg/gtk-4.0/settings.ini".text = gtkSettings;
 
   programs.dconf.profiles.user.databases = [
     {
-      settings."org/gnome/desktop/interface".cursor-size = lib.gvariant.mkInt32 cursorSize;
+      settings."org/gnome/desktop/interface" = {
+        color-scheme = "prefer-dark";
+        cursor-size = lib.gvariant.mkInt32 cursorSize;
+      };
     }
   ];
 
@@ -125,6 +131,17 @@ in
 
   virtualisation.docker.enable = true;
 
+  services.keyd = {
+    enable = true;
+    keyboards.default.settings.meta = {
+      # Use clipboard shortcuts that cannot turn into terminal interrupts.
+      c = "C-insert";
+      v = "S-insert";
+      t = "C-t";
+      w = "C-f4";
+    };
+  };
+
   # Sway config (system-wide fallback at /etc/sway/config)
   environment.etc."sway/config".text = ''
     output eDP-1 scale 1.5
@@ -142,7 +159,7 @@ in
     # Keybinds
     bindsym $mod+Return exec $term
     bindsym $mod+space exec $menu
-    bindsym $mod+w kill
+    bindsym $mod+q kill
     bindsym $mod+Shift+e exit
 
     # Focus (vim keys)
@@ -303,6 +320,11 @@ in
     cursor-color = #ffffff
     gtk-titlebar = false
     resize-overlay = never
+    keybind = super+c=copy_to_clipboard
+    keybind = super+v=paste_from_clipboard
+    keybind = shift+insert=paste_from_clipboard
+    keybind = ctrl+t=new_tab
+    keybind = ctrl+f4=close_tab
     window-padding-x = 8
     window-padding-y = 8
   '';
