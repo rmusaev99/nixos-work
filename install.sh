@@ -49,9 +49,10 @@ mount /dev/disk/by-label/nixos /mnt
 mkdir -p /mnt/boot
 mount /dev/disk/by-label/BOOT /mnt/boot
 
-# Install from flake
-echo "Installing NixOS..."
-nixos-install --no-root-passwd --flake github:rmusaev99/nixos-work#nixos
+# Install from local flake (same directory as this script)
+FLAKE_DIR="$(cd "$(dirname "$0")" && pwd)"
+echo "Installing NixOS from $FLAKE_DIR..."
+nixos-install --no-root-passwd --flake "$FLAKE_DIR#nixos"
 
 echo ""
 echo "Done! Set a password for 'rm' with:"
