@@ -116,7 +116,6 @@ in
     wl-clipboard
     grim
     slurp
-    mako
     bluetuith
     htop
     unzip
@@ -134,13 +133,11 @@ in
 
     set $mod Mod4
     set $term ghostty
-    set $menu ghostty --class=launcher -e sway-launcher-desktop
+    set $launcher_id io.github.rmusaev99.Launcher
+    set $menu ghostty --class=$launcher_id --gtk-single-instance=false --confirm-close-surface=always --gtk-custom-css=/etc/xdg/ghostty/launcher.css -e sway-launcher-desktop
 
     # Export the Sway display to D-Bus services before GTK starts.
     exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP && $term
-
-    # Notification daemon
-    exec mako
 
     # Keybinds
     bindsym $mod+Return exec $term
@@ -206,10 +203,14 @@ in
       tap enabled
       natural_scroll enabled
     }
+    input type:keyboard {
+      repeat_delay 200
+      repeat_rate 45
+    }
 
     # Launcher floating window
-    for_window [app_id="launcher"] floating enable, resize set 600 400, move position center
-    for_window [class="launcher"] floating enable, resize set 600 400, move position center
+    for_window [app_id="^io[.]github[.]rmusaev99[.]Launcher$"] floating enable, sticky enable, resize set 600 400, move position center
+    for_window [class="^io[.]github[.]rmusaev99[.]Launcher$"] floating enable, sticky enable, resize set 600 400, move position center
 
     bar {
       position top
@@ -276,6 +277,15 @@ in
 
     #network, #pulseaudio, #battery {
       padding: 0 8px;
+    }
+  '';
+
+  environment.etc."xdg/ghostty/launcher.css".text = ''
+    window.terminal-window {
+      background-color: #000;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      padding: 4px;
     }
   '';
 
