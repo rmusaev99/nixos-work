@@ -43,7 +43,7 @@ in
   services.blueman.enable = true;
 
   # Locale / time
-  time.timeZone = "UTC";
+  time.timeZone = "America/Sao_Paulo";
   i18n.defaultLocale = "en_US.UTF-8";
 
   # Sway
@@ -228,6 +228,10 @@ in
     gaps outer 0
 
     # Input
+    input type:pointer {
+      accel_profile flat
+      pointer_accel -0.4
+    }
     input type:touchpad {
       tap enabled
       natural_scroll enabled
